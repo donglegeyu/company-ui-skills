@@ -4,17 +4,17 @@ description: "AI Agent 消费 @donglegeyu/company-ui 组件库的总入口。强
 ---
 
 <!-- company-ui-for-agents skill
-     version: 1.13.5
-     updated: 2026-11-26
+     version: 1.14.0
+     updated: 2026-12-03
      source: https://raw.githubusercontent.com/donglegeyu/company-ui-skills/main/skills/company-ui/SKILL.md
      remote-version: https://raw.githubusercontent.com/donglegeyu/company-ui-skills/main/skills/company-ui/VERSION
 -->
 
 # Company UI for Agents
 
-> **Skill 版本**：`1.13.5`（快照式安装，不随源仓库自动更新——见下方「〇、版本自检」）
+> **Skill 版本**：`1.14.0`（快照式安装，不随源仓库自动更新——见下方「〇、版本自检」）
 >
-> **版本基准**：`@donglegeyu/company-ui@1.2.47`（AdminLayoutTemplate 自 1.2.36 起提供；内置默认 Logo 自 1.2.39 起提供；`DrawerFormTemplate`/`DrawerDetailTemplate`/`AiActionGuard` 自 1.2.44 起提供；`CompanyChart` 图表组件族自 1.2.47 起提供；`ApprovalActionBar` 审批操作栏族自 2.18.0 起提供），基于 Ant Design 6.x，品牌主色 `#F95914`。
+> **版本基准**：`@donglegeyu/company-ui@1.2.47`（AdminLayoutTemplate 自 1.2.36 起提供；内置默认 Logo 自 1.2.39 起提供；`DrawerFormTemplate`/`DrawerDetailTemplate`/`AiActionGuard` 自 1.2.44 起提供；`CompanyChart` 图表组件族自 1.2.47 起提供；`ApprovalActionBar` 审批操作栏族自 2.18.0 起提供；`AttachmentUpload` / `EditableDetailList` 自 3.0.0 起提供。**3.0.0 破坏性变更**：运行时 CSS 变量前缀 `--ant-*` → `--cy-*`（GlobalTheme `cssVar: { prefix: "cy" }`，色值与 DOM 类名 `.ant-*` 零变化；业务侧直接读 `--ant-*` 变量的需迁移为 `var(--cy-xxx, <antd 官方值兜底>)`）），基于 Ant Design 6.x，品牌主色 `#F95914`。
 >
 > 本 Skill 是 AI Agent 消费组件库的「驾照」——确保生成的代码合规、可运行、品牌一致。
 
@@ -118,6 +118,8 @@ const { token } = theme.useToken();
 import { designRules } from '@donglegeyu/company-ui';
 <div style={{ color: designRules.colors.brand }}>品牌色文字</div>
 ```
+
+> **3.0.0 破坏性变更**：运行时 CSS 变量前缀已从 `--ant-*` 改为 `--cy-*`（`cssVar: { prefix: "cy" }`，色值与 DOM 类名 `.ant-*` 零变化）。业务侧样式直接读 CSS 变量时一律用 `var(--cy-xxx, <antd 官方值兜底>)`（如 `var(--cy-gold-6, #faad14)`）——变量优先、官方值兜底，禁止硬编码色值。
 
 ### 3. 禁止使用 `!important`
 
@@ -519,20 +521,22 @@ root.render(
 | 边框流光 | `CompanyBorderBeam` | 动画边框 |
 | 全局化配置 | `CompanyConfigProvider` | 全局配置 |
 
-### 共享组件（16 个）
+### 共享组件（18 个）
 
 | 组件 | 导出名 | 用途 |
 |---|---|---|
-| 操作按钮组 | `ActionCell` | 表格操作列，超 2 个自动折叠 |
+| 操作按钮组 | `ActionCell` | 表格操作列，超 2 个自动折叠（按钮/下拉项支持 `disabled`） |
+| 附件上传 | `AttachmentUpload` | 受控附件管理（标题行 + 上传按钮 + 附件表格预览/下载），`onUpload` 由业务注入上传实现，不耦合上传接口，作为 FormPageTemplate children 嵌入 |
 | 多列表单 | `BaseInfoForm` | 字段驱动的多列表单 |
 | 账号切换器 | `CompanyAccountSwitcher` | 多账号切换面板（账号列表 + 当前项对勾 + 登录更多 + 移除），纯 UI 受控，登录逻辑业务侧自接 |
 | 色阶 | `ColorScale` | 颜色渐变选择器 |
+| 可编辑明细表 | `EditableDetailList` | 行级保存制可编辑明细表（编辑/只读双态 + 行级必填校验），ref `checkEditingRows` 供表单页保存前检查未保存编辑行，作为 FormPageTemplate children 嵌入 |
 | 省略文本 | `EllipsisText` | 文本溢出 + Tooltip |
-| 底部操作栏 | `FormFooterActions` | 表单底部固定操作栏 |
+| 底部操作栏 | `FormFooterActions` | 表单底部固定操作栏（`extra` 插槽放自定义按钮组，渲染在取消/确定左侧，如嵌入 ApprovalActionBar 审批按钮组） |
 | 视图切换器 | `ViewSwitcher` | 列表视图切换/保存/另存为（内置保存抽屉，SmartListTemplate、StatisticsListPage 内置） |
 | 页面标题 | `PageTitle` | 标准页头 |
 | 页面标题操作区 | `PageTitleActions` | 页头右侧操作区：`.Text` 描述文字（三级灰）/ `.Link` 主色链接 / 按钮混排，样式内置免手写 |
-| 分组标题 | `SectionTitle` | 区块分隔标题 |
+| 分组标题 | `SectionTitle` | 区块分隔标题（`titleExtra` 插槽放标题行最右侧扩展内容） |
 | 无障碍检查 | `AccessibilityChecker` | 无障碍审计 |
 | SVG 图标 | `SvgIcon` | SVG 图标组件 |
 | 图标画廊 | `IconGallery` | 图标浏览器 |
@@ -1554,6 +1558,7 @@ node scripts/verify-no-danger-delete.mjs src/   # 扫任意业务源码目录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| 1.14.0 | 2026-12-03 | 对齐 `@donglegeyu/company-ui@3.0.0` 破坏性变更 + 共享组件 16→18：运行时 CSS 变量前缀 `--ant-*` → `--cy-*`（GlobalTheme `cssVar: { prefix: "cy" }`，色值与 DOM 类名 `.ant-*` 零变化，业务侧读 `--ant-*` 变量迁移为 `var(--cy-xxx, <antd 官方值兜底>)`，红线 2 同步补口径）；新增 `AttachmentUpload`（受控附件管理，`onUpload` 业务注入）与 `EditableDetailList`（行级保存制可编辑明细表，ref `checkEditingRows` 保存前检查）两个嵌入型组件；`ActionCell` 按钮/下拉项支持 `disabled`；`FormFooterActions` 新增 `extra` 插槽（渲染在取消/确定左侧）；`SectionTitle` 新增 `titleExtra` 插槽 |
 | 1.13.5 | 2026-11-26 | `TreeTableTemplate` 右表改内置 ListPage（复制自 `StatisticsListPage` 独立演进，公开导出 `ListPage`/`ListPageProps`）：新增 `showNodeInfo`（选中节点路径面包屑，默认显示）+ `nodeInfoExtra` 插槽（节点信息行右侧放状态标签）；左树独立滚动（滚动条滚动时显示）+ 节点文字省略 + `treeWidth` 默认 232→360；`ViewSwitcher` 保存成功后触发 `onSchemeChange`（宿主页据此应用条件）；`ApprovalActionBar` 流程节点移除 `duration`/`comment` 字段（审批意见由时间线承载）+ 流程抽屉滚动条布局修复 |
 | 1.13.4 | 2026-11-25 | 业务模板 14→15（计数 12 为过时值一并修正）：新增 `ApprovalActionBar` 审批操作栏（同意/驳回/转办/加签/查看流程按钮集合可配置 + 内置操作抽屉，`onAgree`/`onReject`/`onTransfer`/`onAddSign` 回调注入，组件不发请求；配套 `ApprovalFlowDrawer` 可独立使用）；`TreeTableTemplate` 新增 `treeAddArea`（左树底部自定义操作区，多按钮并排平分宽度，设置后替代 `onTreeAdd` 默认按钮） |
 | 1.13.3 | 2026-11-23 | 共享组件 15→16：新增 `CompanyAccountSwitcher`（多账号切换面板——账号列表 + 当前项对勾 + 登录更多入口 + 移除按钮，纯 UI 受控，登录/会话逻辑业务侧自接）；`CompanySidebar` / `AdminLayoutTemplate` 头像下拉新增 `accountSwitcher`（传入后出现「切换账号」入口，下拉原地切换为面板，飞书式两级气泡）与 `userMenuExtra`（自定义入口插槽）插槽，`onThemeSettings` 移除 |

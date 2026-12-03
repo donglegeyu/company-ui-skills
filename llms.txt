@@ -1,6 +1,6 @@
 # @donglegeyu/company-ui
 
-> Enterprise React component library based on Ant Design 6, with custom brand theme (#F95914). 72+ basic components, 16 shared components, 11 business template components. Unified brand tokens, strict usage rules.
+> Enterprise React component library based on Ant Design 6, with custom brand theme (#F95914). 72+ basic components, 18 shared components, 11 business template components. Unified brand tokens, strict usage rules.
 
 ## Installation
 
@@ -34,6 +34,7 @@ export function App() {
 5. NEVER use default exports. Always use named exports (export function / export const).
 6. ALWAYS prioritize business template components over basic components. For the admin skeleton (sidebar + tabs + content), use AdminLayoutTemplate. For a list page, use SmartListTemplate — do NOT manually assemble CompanyTable + CompanyPagination + CompanyForm. For form pages, use FormPageTemplate. For detail pages, use DetailPageTemplate.
 7. The left navigation MUST match the official AdminLayoutTemplate demo: pass `firstMenus` (home + favorites), `systemBottomMenus` (system settings), `homeTab` + `homeContent` as a pair, first-level `businessMenus` icons are OPTIONAL — the sidebar AUTO-MATCHES a built-in icon from the label when `icon` is omitted; pass `icon` (a valid name from the AdminLayoutTemplate icon list, never invented) only when you need a specific one.
+8. Runtime CSS variables use the `--cy-*` prefix (company color system, derived from GlobalTheme seed tokens via `cssVar: { prefix: 'cy' }`) — NOT `--ant-*`. Consume as `var(--cy-gold-6, #faad14)` (variable first, antd official value as fallback). NEVER hardcode hex values when a `--cy-*` variable exists.
 
 ### Allowed antd native components (no Company wrapper exists):
 
@@ -42,7 +43,7 @@ export function App() {
 ### Template priority order (highest first):
 
 1. **Business templates**: AdminLayoutTemplate (admin skeleton) / SmartListTemplate (list) / FormPageTemplate (form) / DetailPageTemplate (detail) / StatisticsListPage — one-shot page solutions
-2. **Shared components**: ActionCell / BaseInfoForm / CompanyAccountSwitcher / PageTitle / SectionTitle / FormFooterActions — reusable business-level pieces
+2. **Shared components**: ActionCell / BaseInfoForm / CompanyAccountSwitcher / PageTitle / SectionTitle / FormFooterActions / EditableDetailList / AttachmentUpload — reusable business-level pieces
 3. **Basic components**: CompanyTable / CompanyForm / CompanyButton — manual assembly only when templates can't cover the use case
 
 ## SmartListTemplate — Minimal Example
@@ -611,6 +612,90 @@ export function ApprovalDetailPage() {
 (催办/撤回) are `{ key, label, onClick }` items mixed into `actions` WITHOUT `type`; `'__start__'`
 is the reserved reject value for "return to initiator".
 
+## AttachmentUpload & EditableDetailList — Embedded form-page blocks (USE INSIDE FormPageTemplate children)
+
+Both are shared components since @donglegeyu/company-ui@3.0.0 that embed into FormPageTemplate
+children (like BaseInfoForm). Both are CONTROLLED: mandatory `value` + `onChange`.
+
+### AttachmentUpload — Controlled attachment manager
+
+Provides: title row + upload button + attachment table (name / upload time / preview / download).
+`onUpload` is YOUR business upload call — the component never talks to an API itself; when the
+promise resolves `{ name?, url }` it appends one row automatically (uploadTime = now).
+
+| Prop | Type | Notes |
+|---|---|---|
+| value | AttachmentUploadRow[] | controlled rows ({ key, name, url, previewUrl?, uploadTime? }) |
+| onChange | (rows) => void | controlled change callback |
+| onUpload | (file: File) => Promise<AttachmentUploadResult> | business upload impl, resolve { name?, url } |
+| title | string | default 附件; pass "" to hide the title row |
+| titleExtra | ReactNode | slot right of the title, LEFT of the upload button |
+| accept | string | allowed file types; default common docs + images |
+| maxSizeMB | number | per-file size cap (MB), oversized blocked with a message |
+| readonly | boolean | hides the upload button, table only |
+
+```tsx
+import { useState } from 'react';
+import { AttachmentUpload } from '@donglegeyu/company-ui';
+import type { AttachmentUploadRow, AttachmentUploadResult } from '@donglegeyu/company-ui';
+
+export function FormAttachments() {
+  const [rows, setRows] = useState<AttachmentUploadRow[]>([]);
+  return (
+    <AttachmentUpload
+      value={rows}
+      onChange={setRows}
+      onUpload={async (file) => {
+        // YOUR business upload call here — the component appends the row when this resolves
+        const res: AttachmentUploadResult = { name: file.name, url: '/files/' + file.name };
+        return res;
+      }}
+    />
+  );
+}
+```
+
+### EditableDetailList — Row-level-save editable detail table
+
+Provides: per-row edit/read dual state + row-level required validation (red asterisk on required
+columns, save-time non-empty check). Ref method `checkEditingRows()` returns `false` when
+unsaved/invalid rows exist and marks the errors — call it FIRST in the form-page save handler.
+
+| Prop | Type | Notes |
+|---|---|---|
+| value | EditableDetailRow[] | controlled rows ({ key, editing, ...column fields }) |
+| onChange | (rows) => void | controlled change callback |
+| columns | EditableDetailColumn[] | { key, title, width?, required?, type?: 'input' \| 'input-number', placeholder?, min?, precision? } |
+| title | string | optional block title; omit to hide the title row |
+| defaultRowValues | Record<string, EditableDetailFieldValue> | initial field values for the add-row button |
+| readonly | boolean | hides the action column and add button |
+
+```tsx
+import { useRef, useState } from 'react';
+import { EditableDetailList } from '@donglegeyu/company-ui';
+import type { EditableDetailListRef, EditableDetailColumn, EditableDetailRow } from '@donglegeyu/company-ui';
+
+const columns: EditableDetailColumn[] = [
+  { key: 'name', title: '名称', required: true },
+  { key: 'count', title: '数量', type: 'input-number', min: 1, precision: 0 },
+];
+
+export function FormDetailList() {
+  const listRef = useRef<EditableDetailListRef>(null);
+  const [rows, setRows] = useState<EditableDetailRow[]>([
+    { key: '1', editing: false, name: 'Item A', count: 2 },
+  ]);
+  return <EditableDetailList ref={listRef} columns={columns} value={rows} onChange={setRows} />;
+}
+
+// In the form-page save handler: if (!listRef.current?.checkEditingRows()) return;
+```
+
+⚠️ **Common AI mistakes**: do NOT push attachment rows manually inside `onUpload` (the component
+appends the row when your promise resolves); `editing` on EditableDetailRow is the component's
+row-state flag, NOT a business field; block the form-page save with `checkEditingRows()` BEFORE
+submitting so unsaved editing rows are caught.
+
 ## Design Tokens
 
 - Brand Primary: #F95914 (vitality orange)
@@ -618,6 +703,7 @@ is the reserved reject value for "return to initiator".
 - Border Radius: 6px (base)
 - Control Height: 32px (base)
 - Font Size: 14px (base)
+- Runtime CSS variables: `--cy-*` prefix (e.g. `--cy-color-primary`, `--cy-gold-6`); 13 preset palettes (blue/purple/cyan/... ×1~10) all derive from GlobalTheme seed tokens. DOM class names remain `.ant-*` (decoupled from variable names). Since @donglegeyu/company-ui@3.0.0 (breaking change: `--ant-*` → `--cy-*`).
 - Full design language: /design.md
 
 ## Component List
@@ -717,12 +803,14 @@ is the reserved reject value for "return to initiator".
 
 ### Shared Components
 
-- [操作按钮组 ActionCell](/template-components/action-cell): Table action column with auto-collapse
+- [操作按钮组 ActionCell](/template-components/action-cell): Table action column with auto-collapse (buttons/dropdown items support disabled)
+- [附件上传 AttachmentUpload](/template-components/attachment-upload): Controlled attachment management (title row + upload button + attachment table with preview/download) — embeds into FormPageTemplate children
 - [多列表单 BaseInfoForm](/template-components/base-info-form): Multi-column form with field config
 - [色阶 ColorScale](/template-components/color-scale): Color gradient picker
+- [可编辑明细表 EditableDetailList](/template-components/editable-detail-list): Row-level-save editable detail table (edit/read dual state + row-level validation) — embeds into FormPageTemplate children
 - [省略文本 EllipsisText](/template-components/ellipsis-text): Text overflow with tooltip
 - [底部操作栏 FormFooterActions](/template-components/form-footer-actions): Sticky form footer
-- [视图保存抽屉 FilterOptionsDrawer](/template-components/filter-options-drawer): Filter view drawer
+- [视图切换器 ViewSwitcher](/template-components/view-switcher): List view switch/save/save-as (built-in save drawer, embedded in SmartListTemplate & StatisticsListPage)
 - [页面标题 PageTitle](/template-components/page-title): Page header
 - [分组标题 SectionTitle](/template-components/section-title): Section divider title
 - [无障碍检查 AccessibilityChecker](/template-components/accessibility-checker): Accessibility audit
